@@ -12,7 +12,7 @@ GROUP_KEYS = ["product_id", "store_id"]
 LAGS = (1, 7, 14, 28)
 ROLLING_WINDOWS = (7, 28)
 
-CATEGORICAL_COLS = ["category", "region", "weather_condition", "seasonality"]
+CATEGORICAL_COLS = ["category", "region", "seasonality"]
 PASSTHROUGH_COLS = ["promotion", "discount", "competitor_pricing", "epidemic", "price"]
 
 

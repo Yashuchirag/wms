@@ -16,7 +16,9 @@ from forecasting.models import linear, xgboost_model
 from forecasting.split import walk_forward_split
 
 TARGET = "demand"
-DROP_COLS = ["date", "product_id", "store_id", "units_sold", TARGET]
+# Same-day values that are not known before the forecast day are dropped as leaks.
+LEAKY_COLS = ["units_sold", "units_ordered", "inventory_level", "weather_condition"]
+DROP_COLS = ["date", "product_id", "store_id", *LEAKY_COLS, TARGET]
 
 
 def get_feature_matrix(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
