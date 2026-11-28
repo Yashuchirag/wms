@@ -28,9 +28,8 @@ DTYPES = {
 
 def load_sales_data(archive_path: Path = ARCHIVE_PATH) -> pd.DataFrame:
     """Load and lightly normalize the raw sales_data.csv from the Kaggle archive."""
-    with zipfile.ZipFile(archive_path) as zf:
-        with zf.open(CSV_NAME) as f:
-            df = pd.read_csv(f, parse_dates=["Date"], dtype=DTYPES)
+    with zipfile.ZipFile(archive_path) as zf, zf.open(CSV_NAME) as f:
+        df = pd.read_csv(f, parse_dates=["Date"], dtype=DTYPES)
 
     df.columns = [c.strip().lower().replace(" ", "_") for c in df.columns]
     df = df.sort_values(["product_id", "store_id", "date"]).reset_index(drop=True)

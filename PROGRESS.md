@@ -2,7 +2,7 @@
 
 ## 1. Next action
 
-Forecasting improvements are on branch `feat/forecasting-improvements`, cut from `main` at `c9cc8e2`, committed and not pushed: the CV sort fix, the leaky features removed, and batch scoring (`python -m forecasting.score`). Next is the user's call: push and open a PR, then possibly connect forecasts to the WMS (nothing reads WMS data or writes forecasts into it yet).
+Forecasting improvements are on branch `feat/forecasting-improvements`, cut from `main` at `c9cc8e2`, committed and not pushed: the CV sort fix, the leaky features removed, and batch scoring (`python -m forecasting.score`). Next: push the branch and open a PR (an attempted push was blocked by the permission classifier), then possibly connect forecasts to the WMS (nothing reads WMS data or writes forecasts into it yet).
 
 Phase C of `WMS_IMPLEMENTATION_PLAN.md` (inventory ledger, V10) is in progress on branch `feat/phase-c-inventory-ledger`, cut from `main` at `c7619d9` (Phases A and B and the README update are merged). The user chose a new RECEIVED shipment status for inbound receipts. Phase C was merged into `main` through PR #7 (https://github.com/Yashuchirag/wms/pull/7) with a merge commit, so `main` now holds Phases A to C. Phase D (outbound orders and allocation, V11 and V12) is in progress on `feat/phase-d-orders-allocation`, cut from `main` at `15e9597`. Phase D is implemented and committed on that branch, not pushed. Phase E (task engine, V13) was built on `feat/phase-e-task-engine`, stacked on the Phase D branch. Phase D was merged into `main` through PR #8 (`c4ea6ee`), and Phase E through PR #9, both with merge commits, so `main` now holds Phases A to E. Phase F (transactional outbox, V14) was built on `feat/phase-f-transactional-outbox`, cut from `main` at `7b106c3`, and merged through PR #10 (https://github.com/Yashuchirag/wms/pull/10) with a merge commit, so `main` holds Phases A to F. Phase F is the last phase of `WMS_IMPLEMENTATION_PLAN.md`; what comes after it (authentication, Pub/Sub, order shipping and others) is the user's call.
 
@@ -68,7 +68,8 @@ That upgrade is finished. The current goal is to implement `WMS_IMPLEMENTATION_P
 | Forecasting: order train rows by date for `TimeSeriesSplit` | DONE |
 | Forecasting: drop same-day leaky features | DONE |
 | Forecasting: batch scoring with a saved model (next-day CSV) | DONE |
-| Forecasting: push and PR | TODO (user's call) |
+| Forecasting: evaluate tests, ruff clean, pinned dependencies | DONE |
+| Forecasting: push and PR | TODO (push was blocked by the permission classifier; the user pushes or allows it) |
 
 ## 5. Environment notes
 
@@ -128,8 +129,8 @@ That upgrade is finished. The current goal is to implement `WMS_IMPLEMENTATION_P
 - With Jackson 3, `/actuator/health` orders its keys differently (`components` before `status`). Our own endpoints' JSON is byte-identical apart from timestamps. Nothing known depends on key order; the compose healthcheck uses `pg_isready`.
 - The old dev database password (and pgAdmin `admin`/`admin`) remain in public git history. The user decided against rewriting history; rotating the password makes the old value useless. Until rotated, the running stack still uses the old value from the local `.env`.
 - Forecasting: nothing reads WMS data or writes forecasts into it; the pipeline uses only the Kaggle archive.
-- Forecasting: `evaluate.py`, `data.py` and the `main()` entrypoints have no tests. No dependency versions are pinned, so the README results may not reproduce later. `sentry-sdk` is a dependency that nothing uses.
-- Forecasting: ruff still reports SIM117 in `data.py`, B023 in `features.py` (harmless, the lambdas run inside their loop iteration) and I001 in `tests/test_features.py`.
+- Forecasting: `data.py` and the `main()` entrypoints have no tests. `sentry-sdk` is a dependency that nothing uses (kept, since it was added on purpose in `92442e7`).
+- Forecasting: `mape` divides by `eps` for a zero actual, so a single zero would dominate the score. The dataset has no zero demand (64 rows below 5), so it does not matter today.
 - Forecasting: scoring is one day ahead only; a longer horizon needs recursive forecasting with assumed future inputs. Scoring re-runs the 15-iteration search every time (about 2 minutes) and the saved model is about 38 MB.
 
 ## 7. Verification commands
@@ -144,7 +145,7 @@ That upgrade is finished. The current goal is to implement `WMS_IMPLEMENTATION_P
 | C | `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 sh mvnw -B clean verify`, then `docker build -t wms:phase-c .` | BUILD SUCCESS, 50 tests green; on a fresh database `GET /api/v1/inventory/reconciliation` returns `[]` |
 | D | `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 sh mvnw -B clean verify`, then `docker build -t wms:phase-d .` | BUILD SUCCESS, 60 tests green including `AllocationConcurrencyTest`; image builds |
 | E | `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 sh mvnw -B clean verify`, then `docker build -t wms:phase-e .` | BUILD SUCCESS, 68 tests green including `TaskApiTest` and `TaskConcurrencyTest`; image builds |
-| Forecasting | `cd forecasting && .venv/bin/python -m pytest -q && .venv/bin/python -m forecasting.train && .venv/bin/python -m forecasting.score` | 8 tests pass; train prints XGBoost MAPE 33.22% and linear 41.57%; score writes 100 rows to `output/next_day_forecast.csv` |
+| Forecasting | `cd forecasting && .venv/bin/python -m pytest -q && .venv/bin/python -m forecasting.train && .venv/bin/python -m forecasting.score` | 11 tests pass and `ruff check .` is clean; train prints XGBoost MAPE 33.22% and linear 41.57%; score writes 100 rows to `output/next_day_forecast.csv` |
 | F | `JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 sh mvnw -B clean verify`, then `docker build -t wms:phase-f .` | BUILD SUCCESS, 73 tests green including `OutboxTest`; image builds and a `prod` run publishes events within seconds |
 
 ## 8. Session log
@@ -262,3 +263,4 @@ That upgrade is finished. The current goal is to implement `WMS_IMPLEMENTATION_P
 - 2026-11-28: Forecasting review and improvements on `feat/forecasting-improvements`, cut from `main` at `c9cc8e2`. Found that `TimeSeriesSplit` was folding by SKU, because rows are sorted by product, store and date; `walk_forward_split` now returns train in date order (tuned XGBoost MAPE went from 31.29% to 26.15%, baseline unchanged).
 - User decisions (both recommendations): drop the clear same-day leaks (`units_ordered`, `inventory_level`, `weather_condition`, plus the already dropped `units_sold`) and keep the planned inputs; batch scoring writes a next-day CSV. Without the leaks, holdout MAPE is 33.22% for XGBoost and 41.57% for the linear baseline (20.08% improvement). The holdout is scored one day ahead, which the README now says.
 - New `forecasting/score.py`: `add_next_day_rows` appends one row per SKU and store for the day after the data ends with inputs carried forward, `main` trains on all history, saves `output/xgboost_model.json` and writes `output/next_day_forecast.csv` (100 rows for 2024-01-31). `output/` added to `.gitignore`. Tests went from 4 to 8 (`test_split`, `test_train`, `test_score`).
+- Cleanups: `tests/test_evaluate.py` (known values, a perfect forecast, the zero-actual guard), ruff fixes (single `with` in `data.py`, `window` bound as a lambda default in `features.py`, sorted imports), and exact version pins in `pyproject.toml` from the working `.venv` (Python 3.11.9). 11 tests pass. The push to GitHub was blocked by the auto mode permission classifier and was not retried.

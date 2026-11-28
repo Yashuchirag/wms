@@ -50,8 +50,7 @@ python -m forecasting.score
 
 This trains the tuned XGBoost model on all history and forecasts demand for the day
 after the data ends, one row per SKU and store. It writes the model to
-`output/xgboost_model.json` and the forecasts (`date, product_id, store_id,
-forecast_demand`) to `output/next_day_forecast.csv`. Inputs for that day (price,
+`output/xgboost_model.json` and the forecasts (`date, product_id, store_id, forecast_demand`) to `output/next_day_forecast.csv`. Inputs for that day (price,
 discount, promotion, competitor pricing) are carried forward from the last observed
 day. `output/` is gitignored.
 
