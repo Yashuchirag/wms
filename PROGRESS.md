@@ -2,7 +2,7 @@
 
 ## 1. Next action
 
-Forecasting improvements are on branch `feat/forecasting-improvements`, cut from `main` at `c9cc8e2`, committed and not pushed: the CV sort fix, the leaky features removed, and batch scoring (`python -m forecasting.score`). Next: push the branch and open a PR (an attempted push was blocked by the permission classifier), then possibly connect forecasts to the WMS (nothing reads WMS data or writes forecasts into it yet).
+Forecasting improvements were built on `feat/forecasting-improvements`, cut from `main` at `c9cc8e2`, and merged through PR #11 (https://github.com/Yashuchirag/wms/pull/11) with a merge commit: the CV sort fix, the leaky features removed, and batch scoring (`python -m forecasting.score`). Next is the user's call, possibly connect forecasts to the WMS (nothing reads WMS data or writes forecasts into it yet).
 
 Phase C of `WMS_IMPLEMENTATION_PLAN.md` (inventory ledger, V10) is in progress on branch `feat/phase-c-inventory-ledger`, cut from `main` at `c7619d9` (Phases A and B and the README update are merged). The user chose a new RECEIVED shipment status for inbound receipts. Phase C was merged into `main` through PR #7 (https://github.com/Yashuchirag/wms/pull/7) with a merge commit, so `main` now holds Phases A to C. Phase D (outbound orders and allocation, V11 and V12) is in progress on `feat/phase-d-orders-allocation`, cut from `main` at `15e9597`. Phase D is implemented and committed on that branch, not pushed. Phase E (task engine, V13) was built on `feat/phase-e-task-engine`, stacked on the Phase D branch. Phase D was merged into `main` through PR #8 (`c4ea6ee`), and Phase E through PR #9, both with merge commits, so `main` now holds Phases A to E. Phase F (transactional outbox, V14) was built on `feat/phase-f-transactional-outbox`, cut from `main` at `7b106c3`, and merged through PR #10 (https://github.com/Yashuchirag/wms/pull/10) with a merge commit, so `main` holds Phases A to F. Phase F is the last phase of `WMS_IMPLEMENTATION_PLAN.md`; what comes after it (authentication, Pub/Sub, order shipping and others) is the user's call.
 
@@ -69,7 +69,7 @@ That upgrade is finished. The current goal is to implement `WMS_IMPLEMENTATION_P
 | Forecasting: drop same-day leaky features | DONE |
 | Forecasting: batch scoring with a saved model (next-day CSV) | DONE |
 | Forecasting: evaluate tests, ruff clean, pinned dependencies | DONE |
-| Forecasting: push and PR | TODO (push was blocked by the permission classifier; the user pushes or allows it) |
+| Forecasting: push, PR #11 and merge | DONE |
 
 ## 5. Environment notes
 
@@ -264,3 +264,4 @@ That upgrade is finished. The current goal is to implement `WMS_IMPLEMENTATION_P
 - User decisions (both recommendations): drop the clear same-day leaks (`units_ordered`, `inventory_level`, `weather_condition`, plus the already dropped `units_sold`) and keep the planned inputs; batch scoring writes a next-day CSV. Without the leaks, holdout MAPE is 33.22% for XGBoost and 41.57% for the linear baseline (20.08% improvement). The holdout is scored one day ahead, which the README now says.
 - New `forecasting/score.py`: `add_next_day_rows` appends one row per SKU and store for the day after the data ends with inputs carried forward, `main` trains on all history, saves `output/xgboost_model.json` and writes `output/next_day_forecast.csv` (100 rows for 2024-01-31). `output/` added to `.gitignore`. Tests went from 4 to 8 (`test_split`, `test_train`, `test_score`).
 - Cleanups: `tests/test_evaluate.py` (known values, a perfect forecast, the zero-actual guard), ruff fixes (single `with` in `data.py`, `window` bound as a lambda default in `features.py`, sorted imports), and exact version pins in `pyproject.toml` from the working `.venv` (Python 3.11.9). 11 tests pass. The push to GitHub was blocked by the auto mode permission classifier and was not retried.
+- At the user's request, pushed `feat/forecasting-improvements`, opened PR #11 and merged it into `main` with a merge commit (this entry was written just before the merge).
