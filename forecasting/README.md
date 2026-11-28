@@ -41,16 +41,39 @@ to MLflow (`mlflow.db`, gitignored). View runs with:
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+## Batch scoring
+
+```bash
+cd forecasting
+python -m forecasting.score
+```
+
+This trains the tuned XGBoost model on all history and forecasts demand for the day
+after the data ends, one row per SKU and store. It writes the model to
+`output/xgboost_model.json` and the forecasts (`date, product_id, store_id,
+forecast_demand`) to `output/next_day_forecast.csv`. Inputs for that day (price,
+discount, promotion, competitor pricing) are carried forward from the last observed
+day. `output/` is gitignored.
+
+## Features
+
+Lags (1, 7, 14, 28 days) and rolling mean and standard deviation (7 and 28 days) of
+demand, calendar features, category, region, seasonality, and the planned inputs price,
+discount, promotion, competitor pricing and epidemic. Same-day values that are not
+known before the forecast day are excluded as leaks: `units_sold`, `units_ordered`,
+`inventory_level` and `weather_condition`.
+
 ## Results
 
-On the held-out 8-week window:
+On the held-out 8-week window, scored one day ahead (each test day uses the actual
+demand of the days before it as lag features):
 
 | Model | MAPE | WAPE | RMSE |
 | --- | --- | --- | --- |
-| Linear Regression (baseline) | 35.21% | 22.54% | 29.50 |
-| XGBoost (tuned) | 31.29% | 19.61% | 26.26 |
+| Linear Regression (baseline) | 41.57% | 26.80% | 34.99 |
+| XGBoost (tuned) | 33.22% | 21.81% | 29.62 |
 
-**MAPE improvement: 11.14%** over the linear baseline.
+**MAPE improvement: 20.08%** over the linear baseline.
 
 XGBoost was tuned with `RandomizedSearchCV` (15 iterations) over `TimeSeriesSplit`
-(3 folds) — see `forecasting/models/xgboost_model.py` for the search space.
+(3 folds, with training rows in date order so each fold validates on later dates); see `forecasting/models/xgboost_model.py` for the search space.
