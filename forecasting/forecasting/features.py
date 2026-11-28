@@ -12,7 +12,7 @@ GROUP_KEYS = ["product_id", "store_id"]
 LAGS = (1, 7, 14, 28)
 ROLLING_WINDOWS = (7, 28)
 
-CATEGORICAL_COLS = ["category", "region", "weather_condition", "seasonality"]
+CATEGORICAL_COLS = ["category", "region", "seasonality"]
 PASSTHROUGH_COLS = ["promotion", "discount", "competitor_pricing", "epidemic", "price"]
 
 
@@ -30,10 +30,10 @@ def add_rolling_features(df: pd.DataFrame, target_col: str = "demand") -> pd.Dat
     for window in ROLLING_WINDOWS:
         df[f"{target_col}_rollmean_{window}"] = shifted.groupby(
             [df[k] for k in GROUP_KEYS], observed=True
-        ).transform(lambda s: s.rolling(window, min_periods=1).mean())
+        ).transform(lambda s, w=window: s.rolling(w, min_periods=1).mean())
         df[f"{target_col}_rollstd_{window}"] = shifted.groupby(
             [df[k] for k in GROUP_KEYS], observed=True
-        ).transform(lambda s: s.rolling(window, min_periods=2).std())
+        ).transform(lambda s, w=window: s.rolling(w, min_periods=2).std())
     return df
 
 

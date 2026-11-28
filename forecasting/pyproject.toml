@@ -4,23 +4,23 @@ version = "0.1.0"
 description = "SKU-level demand forecasting pipeline for the WMS"
 requires-python = ">=3.11"
 dependencies = [
-    "pandas",
-    "numpy",
-    "scikit-learn",
-    "xgboost",
-    "mlflow",
-    "sentry-sdk",
+    "pandas==2.3.3",
+    "numpy==2.4.6",
+    "scikit-learn==1.9.0",
+    "xgboost==3.2.0",
+    "mlflow==3.15.1",
+    "sentry-sdk==2.69.2",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest",
-    "ruff",
+    "pytest==9.1.1",
+    "ruff==0.16.3",
 ]
 notebooks = [
-    "jupyter",
-    "matplotlib",
-    "seaborn",
+    "jupyter==1.1.1",
+    "matplotlib==3.11.1",
+    "seaborn==0.13.2",
 ]
 
 [build-system]

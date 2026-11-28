@@ -1,7 +1,11 @@
 import numpy as np
 import pandas as pd
 
-from forecasting.features import add_calendar_features, add_lag_features, add_rolling_features
+from forecasting.features import (
+    add_calendar_features,
+    add_lag_features,
+    add_rolling_features,
+)
 
 
 def _toy_df() -> pd.DataFrame:
